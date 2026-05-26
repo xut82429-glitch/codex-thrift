@@ -1,82 +1,82 @@
 # codex-thrift
 
-**一条命令，看懂你的 Codex 在哪里烧钱。**
+**读取 Codex 真实 session 数据，告诉你钱烧在哪里。**
 
 ```bash
-python3 codex_thrift.py audit ~/your-project
+python3 codex_thrift.py
 ```
 
-## 这是什么
-
-Codex 每次对话都会读取项目文件。读得越多，花得越多。`codex-thrift` 扫描你的项目，告诉你：
-
-- 🔍 **哪些文件在浪费 token** — 大文件、lockfile、测试代码
-- 💰 **每天烧多少钱** — 按模型和使用量精确估算
-- ✅ **怎么省钱** — 自动生成优化的 AGENTS.md，排除无关文件
-
-## 安装
-
-```bash
-# 零依赖，单文件，直接用
-curl -O https://raw.githubusercontent.com/xut82429-glitch/codex-thrift/main/codex_thrift.py
-chmod +x codex_thrift.py
-```
-
-## 使用
-
-```bash
-# 审计项目 — 看问题和省钱潜力
-python3 codex_thrift.py audit ~/my-project
-
-# 自动修复 — 生成优化的 AGENTS.md
-python3 codex_thrift.py fix ~/my-project
-
-# 成本估算 — 对比不同模型的花费
-python3 codex_thrift.py --model gpt-5.4 estimate ~/my-project
-```
-
-## 示例输出
+## 输出示例
 
 ```
-🏥 Codex Thrift 审计报告
+============================================================
+  codex-thrift — 真实消耗报告
+============================================================
+  总会话数: 25
+  总 Token: 55,931,582
+  估算成本: $147.30
 
-> 项目: automation | 扫描时间: 2026-05-26
+  📊 按模型:
+    gpt-5.4                24,409,975 tokens  $57.97  (5次)
+    mimo-v2.5-pro          15,853,753 tokens  $15.06  (4次)
+    gpt-5.5                15,601,765 tokens  $74.11  (15次)
 
-📊 项目概览
-- 文件数: 69
-- 总大小: 450 KB
-- 语言: python
+  🔥 最烧钱的会话:
+    $54.39 | 22,900,784 tokens | gpt-5.4 | 上下文膨胀
+    $35.00 |  7,368,780 tokens | gpt-5.5 | "你是谁？"
+    $28.62 |  6,024,571 tokens | gpt-5.5 | 简单问答
 
-🔍 发现的问题
-🔴 1 个大文件会浪费上下文
-   data/processed/processed_data.json — 浪费 13,787 tokens
-🟡 没有 AGENTS.md 文件
-
-💰 可节省: 275,740 tokens/天 = $0.34/天 ($10/月)
-
-✅ 建议操作
-1. 排除大文件 — 在 AGENTS.md 中添加忽略规则
-2. 生成 AGENTS.md — codex-thrift fix
+  💡 省钱建议:
+  ⚡ "你是谁？" 用了 gpt-5.5 → gpt-5.4-mini 省 88%
+  ⚠️  22.9M tokens 会话 → 用 /compact 压缩上下文
+  💰 gpt-5.5 降级可省 $25.66
 ```
 
 ## 为什么做这个
 
-用 Codex/Claude Code 时发现：
-- 不知道每次对话烧了多少 token
-- 经常读到无关文件（lockfile、dist、测试）
-- 没有 AGENTS.md 时每次都要重新理解项目
-- 换模型不知道能省多少
+用 Codex 一周后发现：
+- 一个 "你是谁？" 烧了 $35
+- 一个会话烧了 22.9M tokens
+- 不知道钱花在哪
 
-现有的工具要么只追踪不优化，要么太重。`codex-thrift` 就一个文件，一条命令，直接告诉你问题在哪、怎么修、省多少。
+现有的 token tracker 只追踪不优化。`codex-thrift` 直接读 Codex 的 session 数据库，展示真实消耗，告诉你哪里在浪费、怎么省。
 
-## 特性
+## 安装
 
-- **零依赖** — 纯 Python 标准库，不需要 pip install
-- **单文件** — 一个 `codex_thrift.py`，复制就能用
-- **快速** — 大项目 <1 秒完成扫描
-- **实用** — 不只是报告，还能自动生成优化配置
-- **支持多模型** — gpt-5.5/5.4/5.4-mini/claude/mimo/deepseek 定价对比
+```bash
+curl -O https://raw.githubusercontent.com/xut82429-glitch/codex-thrift/main/codex_thrift.py
+chmod +x codex_thrift.py
+```
 
-## 许可
+零依赖，单文件，Python 3.8+。
+
+## 使用
+
+```bash
+# 查看真实消耗报告
+python3 codex_thrift.py
+
+# 审计项目 + 生成优化的 AGENTS.md
+python3 codex_thrift.py --project ~/my-project --fix
+```
+
+## 工作原理
+
+1. 读取 `~/.codex/state_5.sqlite` 中的 `threads` 表
+2. 提取 `tokens_used`、`model`、`created_at` 等真实数据
+3. 按模型/日期/会话分析成本
+4. 识别浪费模式（简单任务用贵模型、上下文膨胀等）
+5. 给出具体省钱建议
+
+## 与其他工具的区别
+
+| 工具 | 功能 | 数据源 |
+|------|------|--------|
+| codeburn | Token 用量 TUI | API 追踪 |
+| RepoSpend | 成本 Dashboard | API 追踪 |
+| codesight | 上下文生成 | 文件扫描 |
+| **codex-thrift** | **真实消耗分析+省钱建议** | **Codex session DB** |
+
+## License
 
 MIT
